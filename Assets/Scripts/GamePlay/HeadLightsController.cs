@@ -12,9 +12,11 @@ public class HeadLightsController : MonoBehaviour
 
     private bool _isLightsActive = false;
 
+    public bool IsDrivenByAi { get; set; } = false;
+
     private void Update()
     {
-        if(Input.GetKeyDown(keyCode))
+        if(!IsDrivenByAi && Input.GetKeyDown(keyCode))
         {
             _isLightsActive = !_isLightsActive;
 

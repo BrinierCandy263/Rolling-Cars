@@ -1,77 +1,114 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using Mirror;
 using Steamworks;
-using UnityEngine.UI;
-using UnityEditor;
+using UnityEngine;
 
+/// <summary>
+/// SteamLobby script // Lets Steam friends find each other: creates a lobby for the host,
+/// sends invitations and joins the lobby of a friend
+/// </summary>
 public class SteamLobby : MonoBehaviour
 {
     public static SteamLobby Instance;
 
-    protected Callback<LobbyCreated_t> LobbyCreated;
-    protected Callback<GameLobbyJoinRequested_t> JoinRequest;
-    protected Callback<LobbyEnter_t> LobbyEnter;
+    private const string HostAddressKey = "HostAdress";
+    private const string GameKey = "game";
+    private const string GameName = "Rolling Cars"; // other games in development share the same Steam test id
 
-    public static ulong CurrentLobbyID;
+    private static CSteamID _lobby = CSteamID.Nil;
 
-    private const string HostAdressKey = "HostAdress";
-    private CustomNetworkManager _customNetworkManager;
+    private Callback<LobbyCreated_t> _lobbyCreated;
+    private Callback<GameLobbyJoinRequested_t> _joinRequest;
+    private Callback<LobbyEnter_t> _lobbyEnter;
 
-    public GameObject hostButton;
-    public Text lobbyNameText;
-    public Text numberOfPlayersInLobbyText;
+    public static bool IsAvailable => SteamManager.Initialized;
+    public static string SteamName => IsAvailable ? SteamFriends.GetPersonaName() : "";
 
     private void Start()
     {
-        if(!SteamManager.Initialized) return; 
-        if(Instance == null) Instance = this;
+        Instance = this;
+        _lobby = CSteamID.Nil;
+        if (!IsAvailable) return;
 
-        _customNetworkManager = GetComponent<CustomNetworkManager>();
-        LobbyCreated = Callback<LobbyCreated_t>.Create(OnLobbyCreated);
-        JoinRequest = Callback<GameLobbyJoinRequested_t>.Create(OnJoinRequest);
-        LobbyEnter = Callback<LobbyEnter_t>.Create(OnLobbyEntered);
-
+        _lobbyCreated = Callback<LobbyCreated_t>.Create(OnLobbyCreated);
+        _joinRequest = Callback<GameLobbyJoinRequested_t>.Create(OnJoinRequest);
+        _lobbyEnter = Callback<LobbyEnter_t>.Create(OnLobbyEntered);
     }
 
     public void HostLobby()
     {
-        SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypeFriendsOnly , _customNetworkManager.maxConnections);
+        SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypeFriendsOnly, CustomNetworkManager.Instance.maxConnections);
+    }
+
+    public void InviteFriend() => SteamFriends.ActivateGameOverlayInviteDialog(_lobby);
+
+    /// <summary>
+    /// Joins the first friend who is in a lobby of this game, works without the Steam overlay
+    /// </summary>
+    public bool JoinFriend()
+    {
+        int count = SteamFriends.GetFriendCount(EFriendFlags.k_EFriendFlagImmediate);
+        for (int i = 0; i < count; i++)
+        {
+            CSteamID friend = SteamFriends.GetFriendByIndex(i, EFriendFlags.k_EFriendFlagImmediate);
+            if (!SteamFriends.GetFriendGamePlayed(friend, out FriendGameInfo_t game)) continue;
+            if (game.m_gameID.AppID() != SteamUtils.GetAppID() || !game.m_steamIDLobby.IsValid()) continue;
+
+            SteamMatchmaking.JoinLobby(game.m_steamIDLobby);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Nobody can join while a race is running
+    /// </summary>
+    public static void SetJoinable(bool isJoinable)
+    {
+        if (_lobby != CSteamID.Nil) SteamMatchmaking.SetLobbyJoinable(_lobby, isJoinable);
+    }
+
+    public static void LeaveLobby()
+    {
+        if (_lobby != CSteamID.Nil) SteamMatchmaking.LeaveLobby(_lobby);
+        _lobby = CSteamID.Nil;
     }
 
     private void OnLobbyCreated(LobbyCreated_t callback)
     {
-        if(callback.m_eResult != EResult.k_EResultOK) return;
-        Debug.Log("Lobby Created!");
+        if (callback.m_eResult != EResult.k_EResultOK)
+        {
+            CustomNetworkManager.Notice = "Steam could not create a lobby, try again";
+            return;
+        }
 
-        _customNetworkManager.StartHost();
-        SteamMatchmaking.SetLobbyData(new CSteamID(callback.m_ulSteamIDLobby), HostAdressKey , SteamUser.GetSteamID().ToString());
-        SteamMatchmaking.SetLobbyData(new CSteamID(callback.m_ulSteamIDLobby), "name"  , SteamFriends.GetPersonaName().ToString() + " Lobby");
-
+        _lobby = new CSteamID(callback.m_ulSteamIDLobby);
+        SteamMatchmaking.SetLobbyData(_lobby, GameKey, GameName);
+        SteamMatchmaking.SetLobbyData(_lobby, HostAddressKey, SteamUser.GetSteamID().ToString());
+        CustomNetworkManager.Instance.HostSteam();
     }
 
-    private void OnJoinRequest(GameLobbyJoinRequested_t callBack)
+    private void OnJoinRequest(GameLobbyJoinRequested_t callback)
     {
-        Debug.Log("Request to join lobby");
-        SteamMatchmaking.JoinLobby(callBack.m_steamIDLobby);
-    }
-    
-    public void OnPlayerCountChanged(int oldCount, int newCount)
-    {
-        lobbyNameText.text = $"{newCount} players in lobby";
+        if (NetworkClient.active || NetworkServer.active) CustomNetworkManager.Instance.Leave();
+        SteamMatchmaking.JoinLobby(callback.m_steamIDLobby);
     }
 
     private void OnLobbyEntered(LobbyEnter_t callback)
     {
-        hostButton.SetActive(false);
-        CurrentLobbyID = callback.m_ulSteamIDLobby;
-        lobbyNameText.gameObject.SetActive(true);
-        numberOfPlayersInLobbyText.gameObject.SetActive(true);
-        lobbyNameText.text = SteamMatchmaking.GetLobbyData(new CSteamID(callback.m_ulSteamIDLobby) , "name");
-        if(NetworkServer.active) return;
+        CSteamID lobby = new CSteamID(callback.m_ulSteamIDLobby);
 
-        _customNetworkManager.networkAddress = SteamMatchmaking.GetLobbyData(new CSteamID(callback.m_ulSteamIDLobby) , HostAdressKey);
-        _customNetworkManager.StartClient();
+        // The host enters its own lobby too
+        if (SteamMatchmaking.GetLobbyOwner(lobby) == SteamUser.GetSteamID()) return;
+
+        bool hasEntered = callback.m_EChatRoomEnterResponse == (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess;
+        if (!hasEntered || SteamMatchmaking.GetLobbyData(lobby, GameKey) != GameName)
+        {
+            if (hasEntered) SteamMatchmaking.LeaveLobby(lobby);
+            CustomNetworkManager.Notice = "Could not join the lobby of your friend";
+            return;
+        }
+
+        _lobby = lobby;
+        CustomNetworkManager.Instance.JoinSteam(SteamMatchmaking.GetLobbyData(lobby, HostAddressKey));
     }
 }

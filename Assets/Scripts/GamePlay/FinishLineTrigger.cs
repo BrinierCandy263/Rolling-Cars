@@ -8,6 +8,7 @@ public sealed class FinishLineTrigger : MonoBehaviour
 {
     [SerializeField] private GameObject HUD;
     private TextManager _textManager;
+    private bool _isCountedByRoute;
 
     /// <summary>
     /// Getting textManager from HUD and set text of count of Laps 
@@ -15,6 +16,7 @@ public sealed class FinishLineTrigger : MonoBehaviour
     private void Start()
     {
         _textManager = HUD.GetComponent<TextManager>();
+        _isCountedByRoute = FindAnyObjectByType<RacePath>() != null;
 
         _textManager.car1LapsText.text = TextManager.CountOfLapsCar1 + "/" + TextManager.MaxCountOfLaps;
         _textManager.car2LapsText.text = TextManager.CountOfLapsCar2 + "/" + TextManager.MaxCountOfLaps;
@@ -26,6 +28,9 @@ public sealed class FinishLineTrigger : MonoBehaviour
     /// <param name="trigger"></param>
     private void OnTriggerEnter2D(Collider2D trigger)
     {
+        //On tracks with a route SinglePlayerRace and TwoPlayerRace count the laps, so shortcuts do not help
+        if (_isCountedByRoute) return;
+
         //Checking car1 and adding laps for it
         if (trigger.gameObject.tag == "Car1")
         {
@@ -36,6 +41,7 @@ public sealed class FinishLineTrigger : MonoBehaviour
            if (TextManager.CountOfLapsCar1 == TextManager.MaxCountOfLaps + 1)
            {
                 TextManager.CountOfLapsCar1 = TextManager.MaxCountOfLaps;
+                TextManager.Winner = 1;
                 _textManager.car1LapsText.text = TextManager.CountOfLapsCar1 + "/" + TextManager.MaxCountOfLaps;
                 _textManager.StopGame();
            }
@@ -51,6 +57,7 @@ public sealed class FinishLineTrigger : MonoBehaviour
            if (TextManager.CountOfLapsCar2 == TextManager.MaxCountOfLaps + 1)
            {
                 TextManager.CountOfLapsCar2 = TextManager.MaxCountOfLaps;
+                TextManager.Winner = 2;
                 _textManager.car2LapsText.text = TextManager.CountOfLapsCar2 + "/" + TextManager.MaxCountOfLaps;
                 _textManager.StopGame();
            }

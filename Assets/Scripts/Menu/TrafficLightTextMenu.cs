@@ -7,11 +7,7 @@ using UnityEngine;
 public class TrafficLightTextMenu : MenuManager
 {
     [SerializeField] private GameObject HUD;
-    private GameObject _car1;
-    private GameObject _car2;
-
-    private CarInputHandler _carInputHandler;
-    private CarInputHandler2 _carInputHandler2;
+    private TopDownCarController[] _cars;
 
     Timer trafficLightTimer;
 
@@ -20,18 +16,13 @@ public class TrafficLightTextMenu : MenuManager
     /// </summary>
     void Start()
     {
-        _car1 = GameObject.FindGameObjectWithTag("Car1");
-        _car2 = GameObject.FindGameObjectWithTag("Car2");
-
-        _carInputHandler = _car1.GetComponent<CarInputHandler>();
-        _carInputHandler2 = _car2.GetComponent<CarInputHandler2>();
+        _cars = FindObjectsByType<TopDownCarController>(FindObjectsInactive.Exclude);
 
         //Disabling HUD and cars
         HUD.SetActive(false);
         _initializedTrafficLightTextMenu = true;
 
-        _carInputHandler.enabled = false;
-        _carInputHandler2.enabled = false;
+        foreach (TopDownCarController car in _cars) car.enabled = false;
 
         //Setting Start timer
         trafficLightTimer = gameObject.AddComponent<Timer>();
@@ -49,8 +40,7 @@ public class TrafficLightTextMenu : MenuManager
         HUD.SetActive(true);
         _initializedTrafficLightTextMenu = false;
 
-        _carInputHandler.enabled = true;
-        _carInputHandler2.enabled = true;
+        foreach (TopDownCarController car in _cars) car.enabled = true;
         
         Destroy(trafficLightTimer);
     }

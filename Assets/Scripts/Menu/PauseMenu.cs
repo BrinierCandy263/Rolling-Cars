@@ -22,6 +22,11 @@ public sealed class PauseMenu : MenuManager
 
     private GameObject _dividerLine;
 
+    /// <summary>
+    /// Frame of the last resume, so the same Escape press does not pause again
+    /// </summary>
+    public static int LastClosedFrame { get; private set; } = -1;
+
     private void Awake()
     {   
         _dividerLine = GameObject.FindGameObjectWithTag("DividerLine");
@@ -43,6 +48,7 @@ public sealed class PauseMenu : MenuManager
         Time.timeScale = 1;
         _dividerLine.SetActive(true);
         Cursor.visible = false;
+        LastClosedFrame = Time.frameCount;
 
         Destroy(gameObject);
         MenuManager._initializedPauseMenu = false;

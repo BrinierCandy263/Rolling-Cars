@@ -9,6 +9,8 @@ public class CarInputHandler2 : TopDownCarController
     
     private void Update()
     {
+        if (IsDrivenByAi) return;
+
         //Setting control by SetInputVector Method
         Vector2 inputVector = Vector2.zero;
 

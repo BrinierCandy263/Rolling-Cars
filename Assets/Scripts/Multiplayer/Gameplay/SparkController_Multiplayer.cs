@@ -2,9 +2,16 @@ using UnityEngine;
 using System.Collections;
 using Mirror;
 
+/// <summary>
+/// SparkController_Multiplayer script // Every player reports the crashes of the own car,
+/// because only there it is moved by physics
+/// </summary>
 public class SparkController_Multiplayer : NetworkBehaviour
 {
+    private const float SecondsBetweenReports = 0.1f;
+
     private ObjectPool _sparkPool;
+    private float _lastReport;
 
     private void Awake()
     {
@@ -15,31 +22,32 @@ public class SparkController_Multiplayer : NetworkBehaviour
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (isServer) 
-        {
-            // If not the server, send collision info to the server
-            CmdReportCollision(collision.contacts[0].point);
-        }
-        else 
-        {
-            // If on the server, directly spawn sparks
-            RpcSpawnSpark(collision.contacts[0].point);
-        }
+        if (!isLocalPlayer) return;
+
+        Vector2 position = collision.GetContact(0).point;
+        ShowSpark(position);
+
+        if (Time.time < _lastReport + SecondsBetweenReports) return;
+        _lastReport = Time.time;
+        CmdReportCollision(position);
     }
 
     [Command]
     private void CmdReportCollision(Vector2 position)
     {
-        // The server now tells all clients to spawn the spark
+        // The server now tells all other clients to show the spark
         RpcSpawnSpark(position);
     }
 
-    [ClientRpc]
-    private void RpcSpawnSpark(Vector2 position)
+    [ClientRpc(includeOwner = false)]
+    private void RpcSpawnSpark(Vector2 position) => ShowSpark(position);
+
+    private void ShowSpark(Vector2 position)
     {
+        if (_sparkPool == null) return;
+
         GameObject spark = _sparkPool.GetObject(position, Quaternion.identity);
-        ParticleSystem particleSystem = spark.GetComponent<ParticleSystem>();
-        particleSystem.Play();
+        spark.GetComponent<ParticleSystem>().Play();
         StartCoroutine(ReturnToPoolAfterDelay(spark, 1f));
     }
 

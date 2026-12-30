@@ -18,6 +18,20 @@ public sealed class MainMenu : MenuManager
     /// </summary>
     public void HandlePlayButtonOnClickEvent()
     {
+        StartChoosing(false);
+    }
+
+    /// <summary>
+    /// Handles the on click event from the race against AI button
+    /// </summary>
+    public void HandleSinglePlayerButtonOnClickEvent()
+    {
+        StartChoosing(true);
+    }
+
+    private static void StartChoosing(bool isSinglePlayer)
+    {
+        GameMode.IsSinglePlayer = isSinglePlayer;
         TextManager.SetZeroValues();
         MenuManager.SwitchToScene(MenuName.Car1ChooseMenu);
     }

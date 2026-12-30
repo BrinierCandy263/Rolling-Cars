@@ -14,6 +14,7 @@ public sealed class SettingsMenu : MenuManager
     [SerializeField] private Dropdown resolutionDropdown;
     [SerializeField] private Dropdown graphicsDropdown;
     [SerializeField] private Slider volumeSlider;
+    [SerializeField] private Toggle fullScreenToggle;
 
     public AudioMixer _audioMixer;
     private Resolution[] _resolutions;
@@ -25,7 +26,8 @@ public sealed class SettingsMenu : MenuManager
     {
         //Getting Old values and save it
         volumeSlider.value = PlayerPrefs.GetFloat("volume");
-        graphicsDropdown.value = PlayerPrefs.GetInt("qualityIndex");
+        graphicsDropdown.SetValueWithoutNotify(QualitySettings.GetQualityLevel());
+        fullScreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
     }
 
     /// <summary>
@@ -45,15 +47,15 @@ public sealed class SettingsMenu : MenuManager
             string Option = _resolutions[i].width + " x " + _resolutions[i].height;
             options.Add(Option);
 
-            if (_resolutions[i].width == Screen.currentResolution.width &&
-                _resolutions[i].height == Screen.currentResolution.height)
+            if (_resolutions[i].width == Screen.width &&
+                _resolutions[i].height == Screen.height)
             {
                 CurrentResolutionIndex = i;
             }
         }
 
         resolutionDropdown.AddOptions(options);
-        resolutionDropdown.value = CurrentResolutionIndex;
+        resolutionDropdown.SetValueWithoutNotify(CurrentResolutionIndex);
         resolutionDropdown.RefreshShownValue();
 
     }

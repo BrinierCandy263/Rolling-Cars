@@ -3,6 +3,12 @@ using Mirror;
 
 public sealed class WheelSmokeController_Multiplayer : NetworkBehaviour
 {
+    private const float RateStep = 10f; // other players get the smoke in steps, so it is sent only when it really changes
+
+    [SyncVar(hook = nameof(OnSmokeStepChanged))]
+    private byte _smokeStep;
+
+    private byte _sentStep;
     private float _particleEmissionRate = 0f;
     private TopDownCarController_Multiplayer _topDownCarController;
     private ParticleSystem _particleSystem;
@@ -27,18 +33,19 @@ public sealed class WheelSmokeController_Multiplayer : NetworkBehaviour
             _particleEmissionRate = isBraking ? 30 : Mathf.Abs(lateralVelocity) * 2;
         }
 
-        CmdSyncSmokeEffect(_particleEmissionRate);
+        _particleSystemEmissionModule.rateOverTime = _particleEmissionRate;
+
+        byte step = (byte)Mathf.Min(Mathf.RoundToInt(_particleEmissionRate / RateStep), byte.MaxValue);
+        if (step == _sentStep) return;
+        _sentStep = step;
+        CmdSetSmoke(step);
     }
 
-    [Command]  // Command to send smoke data to the server
-    private void CmdSyncSmokeEffect(float emissionRate)
-    {
-        RpcShowSmoke(emissionRate);
-    }
+    [Command]
+    private void CmdSetSmoke(byte step) => _smokeStep = step;
 
-    [ClientRpc]  // RPC to show the smoke effect on all clients
-    private void RpcShowSmoke(float emissionRate)
+    private void OnSmokeStepChanged(byte oldStep, byte newStep)
     {
-        _particleSystemEmissionModule.rateOverTime = emissionRate;
+        if (!isLocalPlayer) _particleSystemEmissionModule.rateOverTime = newStep * RateStep;
     }
 }

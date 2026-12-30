@@ -1,10 +1,10 @@
 using UnityEngine;
-using Cinemachine;
+
 using Mirror;
 
 public class CarCameraController_Multiplayer : NetworkBehaviour
 {
-    private CinemachineVirtualCamera _camera;
+    private Unity.Cinemachine.CinemachineVirtualCamera _camera;
     private Rigidbody2D _rb;
     private TopDownCarController_Multiplayer _topDownCarController;
 
@@ -15,7 +15,7 @@ public class CarCameraController_Multiplayer : NetworkBehaviour
     {
         base.OnStartLocalPlayer();
 
-        _camera = FindObjectOfType<CinemachineVirtualCamera>();
+        _camera = FindAnyObjectByType<Unity.Cinemachine.CinemachineVirtualCamera>();
         _rb = GetComponent<Rigidbody2D>();
         _topDownCarController = GetComponent<TopDownCarController_Multiplayer>();
         
@@ -24,7 +24,10 @@ public class CarCameraController_Multiplayer : NetworkBehaviour
 
     void Update()
     {
-        float speedNormalized = Mathf.Clamp01(_rb.velocity.magnitude / _topDownCarController.MaxSpeed);
+        //Only the own car has a camera
+        if (!isLocalPlayer || _camera == null) return;
+
+        float speedNormalized = Mathf.Clamp01(_rb.linearVelocity.magnitude / _topDownCarController.MaxSpeed);
         float targetFOV = Mathf.Lerp(minFOV, maxFOV, speedNormalized);
 
         // Smoothly adjust the camera's FOV

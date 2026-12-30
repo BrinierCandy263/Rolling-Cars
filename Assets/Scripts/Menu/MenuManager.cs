@@ -24,6 +24,19 @@ public class MenuManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Starts the current race again from zero
+    /// </summary>
+    public void HandleRestartButtonOnClickEvent()
+    {
+        Time.timeScale = 1;
+        _initializedPauseMenu = false;
+        _initializedWinMessage = false;
+        TextManager.SetZeroValues();
+        Cursor.visible = false;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    /// <summary>
     /// Goes to the menu with the given name
     /// </summary>
     /// <param name="menuName">name of the menu to go to</param>

@@ -24,6 +24,8 @@ public sealed class HUD : MenuManager
         //Running Game
         _textManager.RunTimer();
 
+        if (PauseMenu.LastClosedFrame == Time.frameCount) return;
+
         //Listening for Escape Button and Switching to Pause Menu
         if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Joystick1Button9) || Input.GetKeyDown(KeyCode.Joystick2Button9)) MenuManager.SwitchToScene(MenuName.Pause);
     }

@@ -20,6 +20,13 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
     public float TurnFactor {get => turnFactor;}
     public float MaxSpeedForNitro {get => maxSpeedForNitro;}
     public float NitroBoost {get => nitroBoost;}
+    public float SteeringInput {get => _steeringInput;}
+    public float AccelerationInput {get => _accelerationInput;}
+
+    /// <summary>
+    /// False while waiting for the start and after the finish, then the car just rolls out
+    /// </summary>
+    public bool HasControl { get; set; } = false;
 
     private NitroSystemController_Multiplayer _nitroSystemController;
 
@@ -39,7 +46,23 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
 
     private void Start()
     {
+        _rotationAngle = _rb.rotation;
+
+        //Cars of other players are moved by NetworkRigidbody
         if(!isLocalPlayer) enabled = false;
+    }
+
+    /// <summary>
+    /// Stops the car and moves it to a new place
+    /// </summary>
+    public void PlaceAt(Vector2 position, float angle)
+    {
+        _rotationAngle = angle;
+        _rb.linearVelocity = Vector2.zero;
+        _rb.angularVelocity = 0f;
+        _rb.position = position;
+        _rb.rotation = angle;
+        transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
     }
 
     /// <summary>
@@ -58,7 +81,7 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
     private void ApplyEngineForce()
     {
          // Caculate how much "forward" we are going in terms of the direction of our velocity
-        _velocityVsUp = Vector2.Dot(transform.up, _rb.velocity);
+        _velocityVsUp = Vector2.Dot(transform.up, _rb.linearVelocity);
 
         if(_nitroSystemController.IsNitroActive) 
         {
@@ -73,10 +96,10 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
         if (_velocityVsUp < -maxSpeed * 0.5f && _accelerationInput < 0) return;
 
         // Limit so we cannot go faster in any direction while accelerating
-        if (_rb.velocity.sqrMagnitude > maxSpeed * maxSpeed && _accelerationInput > 0) return;
+        if (_rb.linearVelocity.sqrMagnitude > maxSpeed * maxSpeed && _accelerationInput > 0) return;
 
         //Calculate drag
-        _rb.drag = _accelerationInput == 0 ? Mathf.Lerp(_rb.drag, 2.3f, Time.fixedDeltaTime * 3f) : 0f;
+        _rb.linearDamping = _accelerationInput == 0 ? Mathf.Lerp(_rb.linearDamping, 2.3f, Time.fixedDeltaTime * 3f) : 0f;
         
         // Create a force for the engine Vector2D
         Vector2 engineForceVector = transform.up * _accelerationInput * accelerationFactor;        
@@ -90,7 +113,7 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
     private void ApplySteering()
     {
         //Limit the cars ability to turn when moving slowly
-        float minSpeedBeforeTurningFactor = (_rb.velocity.magnitude / 8f);
+        float minSpeedBeforeTurningFactor = (_rb.linearVelocity.magnitude / 8f);
         minSpeedBeforeTurningFactor = Mathf.Clamp01(minSpeedBeforeTurningFactor);
 
         //Update the rotation angle based on input
@@ -106,7 +129,7 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
     /// <returns></returns>
     private float GetLateralVelocity()
     {
-        return Vector2.Dot(transform.right, _rb.velocity);
+        return Vector2.Dot(transform.right, _rb.linearVelocity);
     }
 
     /// <summary>
@@ -120,7 +143,7 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
         lateralVelocity = GetLateralVelocity();
         IsBraking = false;
 
-        if(_accelerationInput < 0.1f && _velocityVsUp > 15f )
+        if(_accelerationInput < -0.1f && _velocityVsUp > 15f )
         {
             IsBraking = true;
             return true;
@@ -136,10 +159,10 @@ public class TopDownCarController_Multiplayer : NetworkBehaviour
     /// </summary>
     private void KillOrthogonalVelocity()
     {
-        Vector2 forwardVelocity = transform.up * Vector2.Dot(_rb.velocity, transform.up);
-        Vector2 rightVelocity = transform.right * Vector2.Dot(_rb.velocity, transform.right);
+        Vector2 forwardVelocity = transform.up * Vector2.Dot(_rb.linearVelocity, transform.up);
+        Vector2 rightVelocity = transform.right * Vector2.Dot(_rb.linearVelocity, transform.right);
 
-        _rb.velocity = forwardVelocity + rightVelocity * driftFactor;
+        _rb.linearVelocity = forwardVelocity + rightVelocity * driftFactor;
     }
     
     /// <summary>

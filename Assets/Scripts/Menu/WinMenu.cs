@@ -29,7 +29,7 @@ public sealed class WinMenu : MenuManager
         _dividerLine.SetActive(false);
         SwitchWonText();
 
-        elapsedTimeText.text = "Your elapsed time is: " + TextManager.ElapsedTime.ToString("0.00") + " seconds";
+        elapsedTimeText.text = "Time  " + TextManager.FormatTime(TextManager.ElapsedTime);
     }
 
     /// <summary>
@@ -37,15 +37,13 @@ public sealed class WinMenu : MenuManager
     /// </summary>
     void SwitchWonText()
     {
-        if(TextManager.CountOfLapsCar1 == TextManager.MaxCountOfLaps + 1)
+        if (GameMode.IsSinglePlayer)
         {
-            winPlayerText.text = "Player1 won!";
+            winPlayerText.text = GameMode.PlayerPlace == 1 ? "You win!" : $"You came {GameMode.Ordinal(GameMode.PlayerPlace)}";
+            return;
         }
 
-        if(TextManager.CountOfLapsCar2 == TextManager.MaxCountOfLaps + 1)
-        {
-            winPlayerText.text = "Player2 won!"; ;
-        }
+        winPlayerText.text = $"Player {TextManager.Winner} wins!";
     }
 
     /// <summary>

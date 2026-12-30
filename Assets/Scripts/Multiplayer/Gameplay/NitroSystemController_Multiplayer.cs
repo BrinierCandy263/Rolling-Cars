@@ -2,12 +2,27 @@ using System.Collections;
 using UnityEngine;
 using Mirror;
 
-public sealed class NitroSystemController_Multiplayer : NetworkBehaviour
+/// <summary>
+/// NitroSystemController_Multiplayer script // The player's own computer runs the nitro,
+/// so it reacts at once. Everybody else only sees the flames
+/// </summary>
+public sealed class NitroSystemController_Multiplayer : NetworkBehaviour, INitro
 {
-    [SyncVar] private bool _isNitroActive = false;  // Synced across clients
+    [SyncVar(hook = nameof(OnFlamesChanged))]
+    private bool _hasFlames = false;
+
+    private bool _isNitroActive = false;
     private bool _canNitroBeUsed = true;
+    private TopDownCarController_Multiplayer _car;
 
     public bool IsNitroActive => _isNitroActive;
+    public bool IsReady => _canNitroBeUsed;
+    public KeyCode ActivationButton => nitroActivationButton;
+
+    /// <summary>
+    /// How full the nitro is, from 0 to 1. Drains while active, refills during cooldown
+    /// </summary>
+    public float Charge { get; private set; } = 1f;
 
     [SerializeField] private KeyCode nitroActivationButton;
     [SerializeField] private float nitroDuration;
@@ -15,50 +30,55 @@ public sealed class NitroSystemController_Multiplayer : NetworkBehaviour
 
     [SerializeField] private ParticleSystem nitroParticleSystem;
 
+    private void Awake()
+    {
+        _car = GetComponent<TopDownCarController_Multiplayer>();
+    }
+
     void Update()
     {
         if (!isLocalPlayer) return; // Ensure only local player triggers nitro
-        
-        if (Input.GetKeyDown(nitroActivationButton) && _canNitroBeUsed)
-        {
-            CmdActivateNitro();
-        }
+
+        if (Input.GetKeyDown(nitroActivationButton)) Activate();
+
+        if (_isNitroActive) Charge = Mathf.MoveTowards(Charge, 0f, Time.deltaTime / nitroDuration);
+        else if (!_canNitroBeUsed) Charge = Mathf.MoveTowards(Charge, 1f, Time.deltaTime / nitroCoolDownTime);
+        else Charge = 1f;
     }
 
-    [Command]
-    private void CmdActivateNitro()
+    public void Activate()
     {
-        if (!_canNitroBeUsed) return;
-
-        _isNitroActive = true;
-        _canNitroBeUsed = false;
-
-        RpcPlayNitroEffects(true);
-
-        StartCoroutine(NitroCoroutine());
+        if (_canNitroBeUsed && _car.HasControl) StartCoroutine(NitroCoroutine());
     }
 
     private IEnumerator NitroCoroutine()
     {
+        _isNitroActive = true;
+        _canNitroBeUsed = false;
+        ShowFlames(true);
+        CmdSetFlames(true);
+
         yield return new WaitForSeconds(nitroDuration);
 
         _isNitroActive = false;
-        RpcPlayNitroEffects(false);
+        ShowFlames(false);
+        CmdSetFlames(false);
 
         yield return new WaitForSeconds(nitroCoolDownTime);
         _canNitroBeUsed = true;
     }
 
-    [ClientRpc]
-    private void RpcPlayNitroEffects(bool isActive)
+    [Command]
+    private void CmdSetFlames(bool hasFlames) => _hasFlames = hasFlames;
+
+    private void OnFlamesChanged(bool oldValue, bool newValue)
     {
-        if (isActive)
-        {
-            nitroParticleSystem.Play();
-        }
-        else
-        {
-            nitroParticleSystem.Stop();
-        }
+        if (!isLocalPlayer) ShowFlames(newValue);
+    }
+
+    private void ShowFlames(bool isActive)
+    {
+        if (isActive) nitroParticleSystem.Play();
+        else nitroParticleSystem.Stop();
     }
 }

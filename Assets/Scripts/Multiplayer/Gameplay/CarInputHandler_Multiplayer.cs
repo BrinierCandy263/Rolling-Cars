@@ -12,8 +12,11 @@ public class CarInputHandler_Multiplayer : TopDownCarController_Multiplayer
         //Setting control by SetInputVector Method
         Vector2 inputVector = Vector2.zero;
 
-        inputVector.x = Input.GetAxis("Horizontal");
-        inputVector.y = Input.GetAxis("Vertical");
+        if (HasControl)
+        {
+            inputVector.x = Input.GetAxis("Horizontal");
+            inputVector.y = Input.GetAxis("Vertical");
+        }
 
         SetInputVector(inputVector);
     }
