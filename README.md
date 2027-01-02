@@ -2,7 +2,7 @@
 
 **RollingCars** is a 2D multiplayer racing game built with **Unity** and **C#**. The project was awarded a **Bronze Medal at the Infomatrix Ukraine National Programming Contest (2025)**.
 
-> ⚠️ **Note on Git History:** Parts of this project were developed collaboratively on a local machine before being pushed to GitHub. As a result, the repository's commit statistics do not reflect individual contributions — please see the **Team & Contributions** section below.
+> ⚠️ **Note on Git History:** Parts of this project were developed collaboratively on a local machine before being pushed to GitHub. As a result, the repository's commit statistics do not reflect individual contributions.
 
 ---
 
