@@ -1,0 +1,5 @@
+<!-- Code that must stay in the build even if it looks unused: Steam finds parts of it by name -->
+<linker>
+  <assembly fullname="com.rlabrecque.steamworks.net" preserve="all" />
+  <assembly fullname="FizzySteamworks" preserve="all" />
+</linker>

@@ -22,6 +22,11 @@ using Steamworks;
 [DisallowMultipleComponent]
 public class SteamManager : MonoBehaviour {
 #if !DISABLESTEAMWORKS
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+	[System.Runtime.InteropServices.DllImport("libc")]
+	private static extern int setenv(string name, string value, int overwrite);
+#endif
+
 	protected static bool s_EverInitialized = false;
 
 	protected static SteamManager s_instance;
@@ -86,6 +91,13 @@ public class SteamManager : MonoBehaviour {
 		if (!DllCheck.Test()) {
 			Debug.LogError("[Steamworks.NET] DllCheck Test returned false, One or more of the Steamworks binaries seems to be the wrong version.", this);
 		}
+
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+		// A Mac app does not start in its own folder, so Steam would not find steam_appid.txt.
+		// 480 is the test id, change it when the game gets its own. Does nothing if Steam has started the game
+		setenv("SteamAppId", "480", 0);
+		setenv("SteamGameId", "480", 0);
+#endif
 
 		try {
 			// If Steam is not running or the game wasn't started through Steam, SteamAPI_RestartAppIfNecessary starts the

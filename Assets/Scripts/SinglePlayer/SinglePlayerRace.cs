@@ -49,7 +49,12 @@ public sealed class SinglePlayerRace : MonoBehaviour
         _player = AddRacer(playerCar, opponents, frontRowDistance);
         List<TopDownCarController> cars = new List<TopDownCarController> { _player.Car };
 
+        // The first opponent has a car as fast as the player's, so there is always somebody to fight with
         List<GameObject> choice = opponentCars.OrderBy(car => Random.value).ToList();
+        int rival = choice.FindIndex(car => Mathf.Approximately(car.GetComponent<TopDownCarController>().MaxSpeed, _player.Car.MaxSpeed));
+        if (rival > 0) (choice[0], choice[rival]) = (choice[rival], choice[0]);
+
+        RacingLine line = new RacingLine(_path);
         for (int i = 0; i < opponents; i++)
         {
             Racer racer = AddRacer(choice[i % choice.Count], i, frontRowDistance);
@@ -57,8 +62,8 @@ public sealed class SinglePlayerRace : MonoBehaviour
             racer.Car.gameObject.name = "Opponent " + (i + 1);
             cars.Add(racer.Car);
 
-            float lane = (i % 2 == 0 ? -1f : 1f) * Random.Range(1f, 3.5f);
-            racer.Car.gameObject.AddComponent<AiDriver>().Init(_path, racer.Progress, _player.Progress, _player.Car, cars, GameMode.Difficulty, lane);
+            float lane = (i % 2 == 0 ? -1f : 1f) * Random.Range(0f, 1f);
+            racer.Car.gameObject.AddComponent<AiDriver>().Init(line, racer.Progress, _player.Progress, _player.Car, cars, GameMode.Difficulty, lane);
         }
 
         PlayerPlace = _racers.Count;

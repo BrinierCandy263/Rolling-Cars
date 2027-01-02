@@ -347,6 +347,8 @@ public class CustomNetworkManager : NetworkManager
 
     public override void OnServerDisconnect(NetworkConnectionToClient conn)
     {
+        if (conn == null) return; // hosting has failed before anyone was connected
+
         base.OnServerDisconnect(conn);
         if (_joined.Remove(conn) && !_isLeaving) SendPlayers();
     }
