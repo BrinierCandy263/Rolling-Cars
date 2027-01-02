@@ -20,7 +20,7 @@
 
 ## Downloads & Installation
 
-Pre-built binaries are available on the **[Releases](../../releases)** page (latest: `v0.0.4`).
+Pre-built binaries are available on the **[Releases](../../releases)** page (latest: `v0.0.5`).
 
 ### Windows
 1. Download the Windows archive (`.zip`) from the **[Releases](../../releases)** page.
